@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -13,14 +15,33 @@ class TaskController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $user = $request->user();
-        $tasks = $user->isAdmin()
-            ? Task::query()->latest()->get()
-            : $user->tasks()->latest()->get();
+        $taskQuery = $user->isAdmin() ? Task::query() : $user->tasks();
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+        $search = trim($validated['search'] ?? '');
+
+        if ($search !== '') {
+            $taskQuery->where('title', 'like', "%{$search}%");
+        }
+
+        $tasks = $taskQuery->latest()->orderByDesc('id')->paginate(10)->withQueryString();
+
+        if ($request->ajax()) {
+            return response()->view('tasks.partials.results', compact('tasks'));
+        }
 
         return view('tasks.index', compact('tasks'));
+    }
+
+    public function deleteConfirmation(Task $task): View
+    {
+        Gate::authorize('manage-task', $task);
+
+        return view('tasks.partials.delete-confirmation', compact('task'));
     }
 
     /**
@@ -94,11 +115,15 @@ class TaskController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task): RedirectResponse
+    public function destroy(Request $request, Task $task): RedirectResponse|JsonResponse
     {
         Gate::authorize('manage-task', $task);
 
         $task->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Task deleted successfully.']);
+        }
 
         return redirect()
             ->route('tasks.index')

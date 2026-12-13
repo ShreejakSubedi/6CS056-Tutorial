@@ -21,4 +21,8 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
+Route::get('/tasks/{task}/delete-confirmation', [TaskController::class, 'deleteConfirmation'])
+    ->middleware('auth')
+    ->name('tasks.delete-confirmation');
+
 Route::resource('tasks', TaskController::class)->middleware('auth');

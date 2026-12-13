@@ -16,85 +16,37 @@
     @endif
 
     <div class="card">
+        <form id="task-search-form" class="task-search" method="GET" action="{{ route('tasks.index') }}">
+            <label class="form-label" for="task-search">Search tasks</label>
+            <input id="task-search"
+                class="form-control"
+                type="search"
+                name="search"
+                value="{{ request('search') }}"
+                maxlength="255"
+                autocomplete="off"
+                placeholder="Search by title">
+            <button class="btn btn-primary" type="submit">Search</button>
+        </form>
 
-        <div class="table-wrapper">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Task</th>
-                        <th>Status</th>
-                        <th>Due Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @forelse($tasks as $task)
-                        <tr>
-                            <td>
-                                <strong>{{ $task->title }}</strong>
-                            </td>
-
-                            <td>
-                                <span class="badge badge-{{ $task->status }}">
-                                    {{ ucfirst(str_replace('_', ' ', $task->status)) }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ $task->due_date?->format('M d, Y') ?? 'Not set' }}
-                            </td>
-
-                            <td>
-                                <div class="actions">
-                                    <a href="{{ route('tasks.show', $task) }}"
-                                        class="btn btn-outline">
-                                        View
-                                    </a>
-
-                                    @can('manage-task', $task)
-                                        <a href="{{ route('tasks.edit', $task) }}"
-                                            class="btn btn-secondary">
-                                            Edit
-                                        </a>
-
-                                        <form action="{{ route('tasks.destroy', $task) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('Delete this task?')">
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button class="btn btn-danger">
-                                                Delete
-                                            </button>
-                                        </form>
-                                    @endcan
-                                </div>
-                            </td>
-                        </tr>
-
-                    @empty
-
-                    <tr>
-                        <td colspan="4">
-                            <div class="empty-state">
-                                <h3>No tasks found</h3>
-                                <p>Create your first task to get started.</p>
-                            </div>
-                        </td>
-                    </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
-        </div>
-
+        @include('tasks.partials.results', ['tasks' => $tasks])
     </div>
+
+    <p id="task-results-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <dialog id="task-delete-modal" class="task-modal" aria-labelledby="task-delete-modal-title">
+        <div class="task-modal-content">
+            <div class="task-modal-heading">
+                <h2 id="task-delete-modal-title">Delete task</h2>
+                <button class="modal-close" type="button" aria-label="Close dialog" data-modal-close>&times;</button>
+            </div>
+            <div id="task-delete-modal-content"></div>
+            <p id="task-delete-modal-status" class="modal-status" role="status" aria-live="polite"></p>
+        </div>
+    </dialog>
+
+    @push('scripts')
+        <script src="{{ asset('js/tasks.js') }}" defer></script>
+    @endpush
 
 </x-layouts.app>
